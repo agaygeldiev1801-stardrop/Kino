@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Архив">
+<meta name="theme-color" content="#060608">
+<title>Кинодневник</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Unbounded:wght@300;400;700;900&family=DM+Mono:wght@300;400&display=swap');
+
+:root {
+  --void:   #060608;
+  --deep:   #0c0c10;
+  --layer:  #111116;
+  --lift:   #18181f;
+  --edge:   #22222c;
+  --edge2:  #2e2e3a;
+  --silver: #e8e4f0;
+  --silver2:#b0aac0;
+  --silver3:#6a6478;
+  --silver4:#32303c;
+  --amber:  #e8b84b;
+  --amber2: #b08828;
+  --amber3: #4a3810;
+  --bone:   #f0ece4;
+  --safe-t: env(safe-area-inset-top,0px);
+  --safe-b: env(safe-area-inset-bottom,0px);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--void);color:var(--silver);font-family:'DM Mono',monospace;font-size:13px;overscroll-behavior:none;}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+
+/* GRAIN */
+body::after{
+  content:'';position:fixed;inset:0;z-index:999;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23f)' opacity='0.06'/%3E%3C/svg%3E");
+  opacity:.45;mix-blend-mode:screen;
+}
+
+/* ══ HEADER ══ */
+header{
+  padding:calc(20px + var(--safe-t)) 20px 16px;
+  background:var(--void);
+  border-bottom:1px solid var(--edge);
+  flex-shrink:0;position:relative;overflow:hidden;
+}
+header::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent 0%,var(--silver4) 30%,var(--silver4) 70%,transparent 100%);
+}
+.h-meta{
+  font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.3em;
+  text-transform:uppercase;color:var(--silver4);margin-bottom:12px;
+  display:flex;align-items:center;gap:16px;
+}
+.h-meta-dot{width:3px;height:3px;border-radius:50%;background:var(--silver4);}
+.h-brand{
+  font-family:'Unbounded',sans-serif;font-weight:900;font-size:32px;
+  letter-spacing:-.02em;line-height:.9;
+  color:var(--bone);position:relative;
+}
+.h-brand sup{
+  font-family:'DM Mono',monospace;font-weight:300;font-size:9px;
+  letter-spacing:.2em;color:var(--silver3);vertical-align:super;
+  margin-left:6px;text-transform:uppercase;
+}
+.h-rule{
+  width:100%;height:1px;
+  background:linear-gradient(90deg,var(--edge2) 0%,var(--edge) 100%);
+  margin:12px 0 10px;
+}
+.h-bottom{display:flex;align-items:center;justify-content:space-between;}
+.h-counters{display:flex;gap:20px;}
+.h-counter{}
+.h-cnt-num{
+  font-family:'Playfair Display',serif;font-size:22px;font-style:italic;
+  font-weight:900;color:var(--bone);line-height:1;
+}
+.h-cnt-lbl{font-size:7px;letter-spacing:.22em;color:var(--silver4);text-transform:uppercase;margin-top:1px;}
+.h-badge{
+  font-family:'DM Mono',monospace;font-size:7px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--silver4);
+  border:1px solid var(--edge2);padding:4px 10px;border-radius:1px;
+}
+
+/* ══ TABS ══ */
+.tabs{display:flex;background:var(--deep);border-bottom:1px solid var(--edge);flex-shrink:0;position:relative;}
+.tab{
+  flex:1;border:none;background:transparent;
+  font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.16em;
+  padding:14px 6px;cursor:pointer;text-transform:uppercase;color:var(--silver4);
+  border-bottom:2px solid transparent;transition:all .2s;
+}
+.tab.active{color:var(--bone);border-bottom-color:var(--amber);}
+.tcount{
+  display:inline-block;margin-left:5px;font-size:7px;
+  background:var(--edge);color:var(--silver4);
+  padding:1px 5px;border-radius:8px;vertical-align:middle;
+}
+.tab.active .tcount{background:var(--amber3);color:var(--amber);}
+
+/* ══ SEARCH ══ */
+.search-wrap{padding:10px 14px;border-bottom:1px solid var(--edge);background:var(--deep);flex-shrink:0;}
+.srch-inner{position:relative;}
+.srch-lbl{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  font-size:8px;letter-spacing:.15em;color:var(--silver4);pointer-events:none;
+  text-transform:uppercase;
+}
+.srch{
+  width:100%;background:var(--layer);border:1px solid var(--edge);
+  color:var(--silver);font-family:'DM Mono',monospace;font-size:13px;
+  padding:10px 12px 10px 56px;border-radius:1px;outline:none;
+  transition:border-color .2s;letter-spacing:.02em;
+}
+.srch::placeholder{color:var(--silver4);}
+.srch:focus{border-color:var(--edge2);}
+
+/* ══ FILTER BAR ══ */
+.ftoggle{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;border-bottom:1px solid var(--edge);
+  background:var(--deep);flex-shrink:0;cursor:pointer;
+  user-select:none;transition:background .15s;
+}
+.ftoggle:active{background:var(--layer);}
+.ft-l{display:flex;align-items:center;gap:9px;}
+.ft-indicator{
+  width:16px;height:16px;border:1px solid var(--edge2);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;flex-shrink:0;
+}
+.ft-indicator.live{border-color:var(--amber2);background:var(--amber3);}
+.ft-indicator::after{
+  content:'';width:5px;height:5px;border-radius:50%;background:var(--silver4);
+  transition:background .2s;
+}
+.ft-indicator.live::after{background:var(--amber);}
+.ft-txt{font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--silver3);}
+.ft-r{font-size:10px;color:var(--silver4);transition:transform .22s;}
+.ft-r.open{transform:rotate(180deg);}
+
+/* ACTIVE PILLS */
+.apills{display:flex;gap:5px;flex-wrap:wrap;padding:0 14px 10px;background:var(--deep);border-bottom:1px solid var(--edge);}
+.apill{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--amber3);border:1px solid var(--amber2);color:var(--amber);
+  font-size:7px;letter-spacing:.1em;padding:3px 8px;border-radius:1px;
+  cursor:pointer;text-transform:uppercase;
+}
+.apill-x{font-size:12px;line-height:1;opacity:.6;}
+
+/* FILTER PANEL */
+.fpanel{background:var(--layer);border-bottom:1px solid var(--edge);flex-shrink:0;overflow:hidden;max-height:0;transition:max-height .28s ease;}
+.fpanel.open{max-height:700px;}
+.fsec{padding:13px 14px;border-bottom:1px solid var(--edge);}
+.fsec:last-child{border:none;}
+.fsec-ttl{
+  font-size:7px;letter-spacing:.25em;text-transform:uppercase;color:var(--silver4);
+  margin-bottom:10px;display:flex;align-items:center;gap:10px;
+}
+.fsec-ttl::after{content:'';flex:1;height:1px;background:var(--edge);}
+.chips{display:flex;gap:5px;flex-wrap:wrap;}
+.chip{
+  border:1px solid var(--edge);background:transparent;color:var(--silver3);
+  font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.1em;
+  padding:5px 10px;border-radius:1px;cursor:pointer;transition:all .15s;text-transform:uppercase;
+}
+.chip.on{border-color:var(--amber2);background:var(--amber3);color:var(--amber);}
+.sorts{display:flex;gap:5px;}
+.srt{
+  border:1px solid var(--edge);background:transparent;color:var(--silver3);
+  font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.1em;
+  padding:6px 12px;border-radius:1px;cursor:pointer;transition:all .15s;
+}
+.srt.on{border-color:var(--silver3);color:var(--silver);}
+
+/* ══ LIST ══ */
+#list-wrap{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.list-inner{padding:0 0 calc(96px + var(--safe-b));}
+
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 20px;gap:16px;}
+.empty-glyph{
+  font-family:'Playfair Display',serif;font-size:80px;font-style:italic;
+  font-weight:900;color:var(--edge2);line-height:1;letter-spacing:-.04em;
+}
+.empty-lbl{font-size:8px;letter-spacing:.28em;text-transform:uppercase;color:var(--silver4);}
+
+/* ALPHA DIVIDER */
+.adiv{
+  display:flex;align-items:stretch;border-bottom:1px solid var(--edge);
+  background:var(--void);
+}
+.adiv-letter{
+  font-family:'Unbounded',sans-serif;font-weight:900;font-size:10px;
+  letter-spacing:.1em;color:var(--silver4);padding:7px 14px;
+  border-right:1px solid var(--edge);min-width:44px;
+  display:flex;align-items:center;
+}
+.adiv-line{flex:1;}
+
+/* ══ CARD ══ */
+.card{
+  display:flex;border-bottom:1px solid var(--edge);
+  cursor:pointer;transition:background .1s;position:relative;
+}
+.card:active{background:var(--layer);}
+
+/* accent line */
+.c-accent{width:3px;flex-shrink:0;transition:background .2s;}
+.card.ac-hall  .c-accent{background:linear-gradient(180deg,#d4af70,#a07840);}
+.card.ac-fav   .c-accent{background:linear-gradient(180deg,#c8504a,#8a3030);}
+.card.ac-good  .c-accent{background:linear-gradient(180deg,#5a9a7a,#306050);}
+.card.ac-once  .c-accent{background:linear-gradient(180deg,#6a8aaa,#3a5a7a);}
+.card.ac-lost  .c-accent{background:linear-gradient(180deg,#6a6470,#3a3840);}
+.card.ac-avoid .c-accent{background:linear-gradient(180deg,#8a6aaa,#4a3070);}
+
+.c-body{flex:1;padding:14px 14px 14px 13px;min-width:0;}
+.c-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.c-title{
+  font-family:'Playfair Display',serif;font-size:18px;font-weight:700;
+  color:var(--bone);line-height:1.2;flex:1;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.c-year{
+  font-family:'DM Mono',monospace;font-size:10px;color:var(--silver4);
+  flex-shrink:0;letter-spacing:.04em;
+}
+
+/* categories row */
+.c-cats{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap;}
+.ccat{
+  font-family:'DM Mono',monospace;font-size:7px;letter-spacing:.14em;
+  text-transform:uppercase;padding:3px 8px;border-radius:1px;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.ccat-mark{width:5px;height:5px;border-radius:50%;}
+.cc-hall {background:rgba(212,175,112,.08);color:#d4af70;border:1px solid rgba(212,175,112,.2);}
+.cc-fav  {background:rgba(200,80,74,.08); color:#e07060;border:1px solid rgba(200,80,74,.2);}
+.cc-good {background:rgba(90,154,122,.08);color:#5ab888;border:1px solid rgba(90,154,122,.2);}
+.cc-once {background:rgba(106,138,170,.08);color:#78aac8;border:1px solid rgba(106,138,170,.2);}
+.cc-lost {background:rgba(106,100,112,.08);color:#8a8494;border:1px solid rgba(106,100,112,.2);}
+.cc-avoid{background:rgba(138,106,170,.08);color:#aa78c8;border:1px solid rgba(138,106,170,.2);}
+
+.c-genres{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
+.gtag{
+  font-size:7px;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 6px;border:1px solid var(--edge);color:var(--silver4);border-radius:1px;
+}
+.c-note{
+  margin-top:7px;font-size:12px;color:var(--silver3);font-style:italic;
+  font-family:'Playfair Display',serif;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+}
+
+/* ══ FAB ══ */
+#fab{
+  position:fixed;bottom:calc(26px + var(--safe-b));right:18px;
+  width:52px;height:52px;border:1px solid var(--silver2);border-radius:1px;
+  background:var(--bone);cursor:pointer;z-index:100;
+  box-shadow:0 8px 32px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.05);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .15s,box-shadow .15s;
+}
+#fab:active{transform:scale(.9);box-shadow:0 4px 16px rgba(0,0,0,.6);}
+#fab svg{width:18px;height:18px;fill:var(--void);}
+
+/* ══ MODAL ══ */
+.overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(4,4,6,.95);display:flex;align-items:flex-end;
+  animation:fi .18s ease;
+}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.modal{
+  width:100%;background:var(--layer);
+  border-top:1px solid var(--edge2);border-radius:12px 12px 0 0;
+  padding:0 0 calc(20px + var(--safe-b));max-height:96vh;overflow-y:auto;
+  animation:su .22s cubic-bezier(.2,.8,.4,1);
+}
+@keyframes su{from{transform:translateY(60px)}to{transform:translateY(0)}}
+.mhandle{width:36px;height:3px;background:var(--edge2);border-radius:2px;margin:14px auto 2px;}
+.mhead{
+  padding:10px 18px 14px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--edge);
+}
+.mhead-eyebrow{font-size:7px;letter-spacing:.25em;text-transform:uppercase;color:var(--silver4);margin-bottom:2px;}
+.mtitle{font-family:'Unbounded',sans-serif;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--bone);}
+.mclose{
+  width:30px;height:30px;background:var(--lift);border:1px solid var(--edge2);
+  color:var(--silver3);border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:16px;cursor:pointer;line-height:1;flex-shrink:0;
+}
+
+/* FORM */
+.fbody{padding:18px;display:flex;flex-direction:column;gap:18px;}
+.flbl{
+  font-size:7px;letter-spacing:.22em;text-transform:uppercase;color:var(--silver4);
+  display:flex;align-items:center;gap:10px;margin-bottom:7px;
+}
+.flbl::after{content:'';flex:1;height:1px;background:var(--edge);}
+.fi,.ft{
+  width:100%;background:var(--deep);border:1px solid var(--edge);
+  color:var(--silver);font-family:'DM Mono',monospace;font-size:14px;
+  padding:12px 14px;border-radius:1px;outline:none;
+  transition:border-color .18s;letter-spacing:.02em;
+}
+.fi:focus,.ft:focus{border-color:var(--edge2);box-shadow:0 0 0 3px rgba(232,228,240,.03);}
+.ft{resize:none;height:76px;}
+.row2{display:flex;gap:10px;}
+.row2>div{flex:1;}
+
+/* STATUS */
+.stoggle{display:flex;border:1px solid var(--edge);border-radius:1px;overflow:hidden;}
+.sopt{
+  flex:1;padding:12px 6px;text-align:center;font-family:'DM Mono',monospace;
+  font-size:8px;letter-spacing:.12em;cursor:pointer;border:none;
+  background:transparent;color:var(--silver4);transition:all .18s;text-transform:uppercase;
+}
+.sopt.sw{background:rgba(232,228,240,.07);color:var(--silver);}
+.sopt.sx{background:rgba(106,138,170,.1);color:#78aac8;}
+
+/* CATEGORY SELECTOR — film card style */
+.cat-selector{display:flex;flex-direction:column;gap:7px;}
+.cat-row{
+  display:flex;align-items:center;gap:0;
+  border:1px solid var(--edge);border-radius:1px;
+  cursor:pointer;overflow:hidden;transition:all .18s;
+  background:var(--deep);
+}
+.cat-row:active{background:var(--layer);}
+.cat-row.on-hall {border-color:rgba(212,175,112,.4);background:rgba(212,175,112,.05);}
+.cat-row.on-fav  {border-color:rgba(200,80,74,.4); background:rgba(200,80,74,.05);}
+.cat-row.on-good {border-color:rgba(90,154,122,.4); background:rgba(90,154,122,.05);}
+.cat-row.on-once {border-color:rgba(106,138,170,.4);background:rgba(106,138,170,.05);}
+.cat-row.on-lost {border-color:rgba(106,100,112,.4);background:rgba(106,100,112,.05);}
+.cat-row.on-avoid{border-color:rgba(138,106,170,.4);background:rgba(138,106,170,.05);}
+
+.cat-num{
+  font-family:'Playfair Display',serif;font-weight:900;font-style:italic;
+  font-size:22px;color:var(--edge2);padding:12px 14px;
+  min-width:52px;text-align:center;border-right:1px solid var(--edge);
+  transition:color .18s;line-height:1;
+}
+.cat-row.on-hall  .cat-num{color:rgba(212,175,112,.5);}
+.cat-row.on-fav   .cat-num{color:rgba(200,80,74,.5);}
+.cat-row.on-good  .cat-num{color:rgba(90,154,122,.5);}
+.cat-row.on-once  .cat-num{color:rgba(106,138,170,.5);}
+.cat-row.on-lost  .cat-num{color:rgba(106,100,112,.5);}
+.cat-row.on-avoid .cat-num{color:rgba(138,106,170,.5);}
+
+.cat-info{flex:1;padding:10px 14px;}
+.cat-name{
+  font-family:'Playfair Display',serif;font-size:15px;font-weight:700;
+  color:var(--silver2);line-height:1;transition:color .18s;
+}
+.cat-row.on-hall  .cat-name{color:#d4af70;}
+.cat-row.on-fav   .cat-name{color:#e07060;}
+.cat-row.on-good  .cat-name{color:#5ab888;}
+.cat-row.on-once  .cat-name{color:#78aac8;}
+.cat-row.on-lost  .cat-name{color:#8a8494;}
+.cat-row.on-avoid .cat-name{color:#aa78c8;}
+.cat-sub{font-size:8px;letter-spacing:.1em;color:var(--silver4);margin-top:3px;text-transform:uppercase;}
+
+.cat-check{
+  width:18px;height:18px;border:1px solid var(--edge2);border-radius:50%;
+  margin-right:14px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .18s;
+}
+.cat-row.on-hall  .cat-check{border-color:#d4af70;background:rgba(212,175,112,.2);}
+.cat-row.on-fav   .cat-check{border-color:#e07060;background:rgba(200,80,74,.2);}
+.cat-row.on-good  .cat-check{border-color:#5ab888;background:rgba(90,154,122,.2);}
+.cat-row.on-once  .cat-check{border-color:#78aac8;background:rgba(106,138,170,.2);}
+.cat-row.on-lost  .cat-check{border-color:#8a8494;background:rgba(106,100,112,.2);}
+.cat-row.on-avoid .cat-check{border-color:#aa78c8;background:rgba(138,106,170,.2);}
+.cat-check-inner{width:7px;height:7px;border-radius:50%;background:transparent;transition:background .18s;}
+.cat-row.on-hall  .cat-check-inner{background:#d4af70;}
+.cat-row.on-fav   .cat-check-inner{background:#e07060;}
+.cat-row.on-good  .cat-check-inner{background:#5ab888;}
+.cat-row.on-once  .cat-check-inner{background:#78aac8;}
+.cat-row.on-lost  .cat-check-inner{background:#8a8494;}
+.cat-row.on-avoid .cat-check-inner{background:#aa78c8;}
+
+/* GENRE GRID */
+.ggrid{display:flex;gap:5px;flex-wrap:wrap;}
+.gg{
+  border:1px solid var(--edge);background:var(--deep);color:var(--silver4);
+  font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.1em;
+  padding:6px 11px;border-radius:1px;cursor:pointer;transition:all .15s;text-transform:uppercase;
+}
+.gg.on{border-color:var(--edge2);background:var(--lift);color:var(--silver);}
+
+/* ACTIONS */
+.faction{display:flex;gap:9px;padding:4px 18px 0;}
+.bsave{
+  flex:1;background:var(--bone);color:var(--void);border:none;
+  font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.2em;
+  text-transform:uppercase;padding:15px;cursor:pointer;border-radius:1px;
+  transition:opacity .15s;font-weight:400;
+}
+.bsave:active{opacity:.85;}
+.bdel{
+  background:transparent;color:#c0392b;border:1px solid rgba(192,57,43,.4);
+  font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.15em;
+  text-transform:uppercase;padding:15px 16px;cursor:pointer;border-radius:1px;
+}
+
+/* ══ DETAIL ══ */
+.det-hero{padding:20px 18px 16px;border-bottom:1px solid var(--edge);position:relative;}
+.det-hero::before{
+  content:'';position:absolute;top:0;left:18px;right:18px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--edge2),transparent);
+}
+.det-serial{
+  font-family:'DM Mono',monospace;font-size:7px;letter-spacing:.28em;
+  text-transform:uppercase;color:var(--silver4);margin-bottom:10px;
+}
+.det-title{
+  font-family:'Playfair Display',serif;font-size:26px;font-weight:900;
+  font-style:italic;line-height:1.15;color:var(--bone);margin-bottom:12px;
+}
+.det-cats{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.det-meta{font-size:9px;letter-spacing:.08em;color:var(--silver4);}
+.det-genres{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;}
+.det-note{
+  margin:16px 18px;padding:16px;
+  background:var(--deep);
+  border-left:2px solid var(--amber2);
+  font-family:'Playfair Display',serif;font-style:italic;
+  font-size:16px;color:var(--silver2);line-height:1.7;border-radius:0 2px 2px 0;
+  position:relative;
+}
+.det-note::before{
+  content:'"';position:absolute;top:-8px;left:12px;
+  font-family:'Playfair Display',serif;font-size:40px;color:var(--amber3);
+  font-style:italic;line-height:1;
+}
+.det-actions{display:flex;gap:9px;padding:4px 18px 0;}
+.bedit{
+  flex:1;background:var(--lift);color:var(--silver2);border:1px solid var(--edge2);
+  font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.16em;
+  text-transform:uppercase;padding:15px;cursor:pointer;border-radius:1px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="h-meta">
+      <span>Личный архив</span>
+      <div class="h-meta-dot"></div>
+      <span id="h-year"></span>
+    </div>
+    <div class="h-brand">КИНОДНЕВНИК<sup>v.personal</sup></div>
+    <div class="h-rule"></div>
+    <div class="h-bottom">
+      <div class="h-counters">
+        <div class="h-counter">
+          <div class="h-cnt-num" id="hc-w">0</div>
+          <div class="h-cnt-lbl">Просмотрено</div>
+        </div>
+        <div class="h-counter">
+          <div class="h-cnt-num" id="hc-x">0</div>
+          <div class="h-cnt-lbl">В списке</div>
+        </div>
+      </div>
+      <div class="h-badge" id="hc-hall">0 в зале славы</div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="watched" onclick="setTab('watched')">
+      Посмотрел <span class="tcount" id="tc-w">0</span>
+    </button>
+    <button class="tab" data-tab="want" onclick="setTab('want')">
+      Хочу посмотреть <span class="tcount" id="tc-x">0</span>
+    </button>
+  </div>
+
+  <div class="search-wrap">
+    <div class="srch-inner">
+      <span class="srch-lbl">Поиск</span>
+      <input class="srch" id="srch" type="text" placeholder="Название фильма..." oninput="render()" autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+
+  <div class="ftoggle" onclick="toggleF()">
+    <div class="ft-l">
+      <div class="ft-indicator" id="fdot"></div>
+      <span class="ft-txt" id="ftxt">Фильтры и сортировка</span>
+    </div>
+    <div class="ft-r" id="farr">▾</div>
+  </div>
+  <div class="apills" id="apills" style="display:none"></div>
+  <div class="fpanel" id="fpanel">
+    <div class="fsec" id="fcat-sec">
+      <div class="fsec-ttl">Категория</div>
+      <div class="chips" id="fc-chips"></div>
+    </div>
+    <div class="fsec">
+      <div class="fsec-ttl">Жанр</div>
+      <div class="chips" id="fg-chips"></div>
+    </div>
+    <div class="fsec">
+      <div class="fsec-ttl">Год</div>
+      <div class="chips" id="fy-chips"></div>
+    </div>
+    <div class="fsec">
+      <div class="fsec-ttl">Сортировка</div>
+      <div class="sorts" id="fsort"></div>
+    </div>
+  </div>
+
+  <div id="list-wrap"><div class="list-inner" id="list"></div></div>
+</div>
+
+<button id="fab" onclick="openAdd()">
+  <svg viewBox="0 0 24 24"><path d="M19 11h-6V5h-2v6H5v2h6v6h2v-6h6z"/></svg>
+</button>
+<div class="overlay" id="overlay" style="display:none" onclick="oc(event)">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const CATS=[
+  {id:'hall', name:'Зал Славы',          sub:'Шедевры кинематографа',    num:'I'},
+  {id:'fav',  name:'Любимое',            sub:'Близкое и личное',         num:'II'},
+  {id:'good', name:'Хорошо',             sub:'Достойный фильм',          num:'III'},
+  {id:'once', name:'Разок сойдёт',       sub:'Одноразовый просмотр',     num:'IV'},
+  {id:'lost', name:'Потерянное время',   sub:'Не стоило смотреть',       num:'V'},
+  {id:'avoid',name:'Не трогай это',      sub:'Обходи стороной',          num:'VI'},
+];
+const GENRES=['Драма','Комедия','Триллер','Ужасы','Фантастика','Боевик','Мелодрама','Документальный','Анимация','Аниме','Биография','Криминал','Приключения','Вестерн','Мюзикл','Исторический'];
+const SORTS=[{id:'alpha',l:'А – Я'},{id:'year_d',l:'Год ↓'},{id:'year_a',l:'Год ↑'},{id:'newest',l:'Новые'}];
+
+let M=JSON.parse(localStorage.getItem('kino_v7')||'[]');
+let tab='watched',fC=[],fG=[],fY=[],sort='alpha',pOpen=false;
+let eId=null,_st='watched',_cats=[],_genres=[];
+
+const save=()=>localStorage.setItem('kino_v7',JSON.stringify(M));
+const byId=id=>CATS.find(c=>c.id===id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+document.getElementById('h-year').textContent=new Date().getFullYear();
+
+function render(){
+  // counts
+  const w=M.filter(m=>m.status==='watched').length;
+  const x=M.filter(m=>m.status==='want').length;
+  const hall=M.filter(m=>(m.cats||[]).includes('hall')).length;
+  document.getElementById('hc-w').textContent=w;
+  document.getElementById('hc-x').textContent=x;
+  document.getElementById('hc-hall').textContent=`${hall} в зале славы`;
+  document.getElementById('tc-w').textContent=w;
+  document.getElementById('tc-x').textContent=x;
+
+  buildF(); buildPills(); buildList();
+}
+
+function buildF(){
+  document.getElementById('fcat-sec').style.display=tab==='want'?'none':'';
+  document.getElementById('fc-chips').innerHTML=CATS.map(c=>
+    `<button class="chip ${fC.includes(c.id)?'on':''}" onclick="tFC('${c.id}')">${c.name}</button>`).join('');
+
+  const ug=[...new Set(M.filter(m=>m.status===tab).flatMap(m=>m.genres||[]))].sort();
+  document.getElementById('fg-chips').innerHTML=ug.length
+    ?ug.map(g=>`<button class="chip ${fG.includes(g)?'on':''}" onclick="tFG('${g}')">${g}</button>`).join('')
+    :'<span style="color:var(--silver4);font-size:10px">—</span>';
+
+  const uy=[...new Set(M.filter(m=>m.status===tab&&m.year).map(m=>String(m.year)))].sort((a,b)=>b-a);
+  document.getElementById('fy-chips').innerHTML=uy.length
+    ?uy.map(y=>`<button class="chip ${fY.includes(y)?'on':''}" onclick="tFY('${y}')">${y}</button>`).join('')
+    :'<span style="color:var(--silver4);font-size:10px">—</span>';
+
+  document.getElementById('fsort').innerHTML=SORTS.map(s=>
+    `<button class="srt ${sort===s.id?'on':''}" onclick="setSort('${s.id}')">${s.l}</button>`).join('');
+
+  const n=fC.length+fG.length+fY.length;
+  document.getElementById('fdot').classList.toggle('live',n>0);
+  document.getElementById('ftxt').textContent=n?`Активных фильтров: ${n}`:'Фильтры и сортировка';
+}
+
+function buildPills(){
+  const items=[
+    ...fC.map(id=>{const c=byId(id);return c?{l:c.name,rm:()=>{fC=fC.filter(x=>x!==id);render();}}:null;}),
+    ...fG.map(g=>({l:g,rm:()=>{fG=fG.filter(x=>x!==g);render();}})),
+    ...fY.map(y=>({l:y,rm:()=>{fY=fY.filter(x=>x!==y);render();}})),
+  ].filter(Boolean);
+  const wrap=document.getElementById('apills');
+  if(!items.length){wrap.style.display='none';return;}
+  wrap.style.display='flex'; wrap._i=items;
+  wrap.innerHTML=items.map((_,i)=>`<div class="apill" onclick="rP(${i})">${items[i].l}<span class="apill-x">×</span></div>`).join('');
+}
+function rP(i){document.getElementById('apills')._i[i]?.rm();}
+
+function buildList(){
+  const q=(document.getElementById('srch')?.value||'').toLowerCase();
+  let items=M.filter(m=>{
+    if(m.status!==tab)return false;
+    if(fC.length&&!(m.cats||[]).some(c=>fC.includes(c)))return false;
+    if(fG.length&&!(m.genres||[]).some(g=>fG.includes(g)))return false;
+    if(fY.length&&!fY.includes(String(m.year)))return false;
+    if(q&&!m.title.toLowerCase().includes(q))return false;
+    return true;
+  });
+  if(sort==='alpha')items.sort((a,b)=>a.title.localeCompare(b.title,'ru'));
+  else if(sort==='year_d')items.sort((a,b)=>(b.year||0)-(a.year||0));
+  else if(sort==='year_a')items.sort((a,b)=>(a.year||0)-(b.year||0));
+
+  const list=document.getElementById('list');
+  if(!items.length){
+    list.innerHTML=`<div class="empty"><div class="empty-glyph">Ø</div><div class="empty-lbl">Список пуст</div></div>`;
+    return;
+  }
+
+  let html='';
+  if(sort==='alpha'){
+    let last='';
+    items.forEach(m=>{
+      const raw=m.title.replace(/^[«"'\s—–-]+/,'');
+      const l=(raw[0]||'?').toUpperCase();
+      if(l!==last){html+=`<div class="adiv"><div class="adiv-letter">${l}</div><div class="adiv-line"></div></div>`;last=l;}
+      html+=cardH(m);
+    });
+  } else items.forEach(m=>html+=cardH(m));
+  list.innerHTML=html;
+}
+
+function cardH(m){
+  const cats=m.cats||[];
+  const top=cats[0]||'';
+  return `<div class="card ${top?'ac-'+top:''}" onclick="openDet('${m.id}')">
+    <div class="c-accent"></div>
+    <div class="c-body">
+      <div class="c-top">
+        <div class="c-title">${esc(m.title)}</div>
+        ${m.year?`<div class="c-year">${m.year}</div>`:''}
+      </div>
+      ${cats.length?`<div class="c-cats">${cats.map(id=>{const c=byId(id);return c?`<span class="ccat cc-${c.id}">${c.name}</span>`:''}).join('')}</div>`:''}
+      ${(m.genres||[]).length?`<div class="c-genres">${(m.genres||[]).map(g=>`<span class="gtag">${g}</span>`).join('')}</div>`:''}
+      ${m.note?`<div class="c-note">${esc(m.note)}</div>`:''}
+    </div>
+  </div>`;
+}
+
+function setTab(t){tab=t;fC=[];fG=[];fY=[];document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));render();}
+function tFC(id){fC=fC.includes(id)?fC.filter(x=>x!==id):[...fC,id];render();}
+function tFG(g){fG=fG.includes(g)?fG.filter(x=>x!==g):[...fG,g];render();}
+function tFY(y){fY=fY.includes(y)?fY.filter(x=>x!==y):[...fY,y];render();}
+function setSort(s){sort=s;render();}
+function toggleF(){pOpen=!pOpen;document.getElementById('fpanel').classList.toggle('open',pOpen);document.getElementById('farr').classList.toggle('open',pOpen);}
+
+function showM(h){document.getElementById('modal').innerHTML=h;document.getElementById('overlay').style.display='flex';document.body.style.overflow='hidden';}
+function closeM(){document.getElementById('overlay').style.display='none';document.body.style.overflow='';eId=null;}
+function oc(e){if(e.target.id==='overlay')closeM();}
+
+function catSelectorH(){
+  return CATS.map(c=>`
+    <div class="cat-row ${_cats.includes(c.id)?'on-'+c.id:''}" onclick="tCat('${c.id}')">
+      <div class="cat-num">${c.num}</div>
+      <div class="cat-info">
+        <div class="cat-name">${c.name}</div>
+        <div class="cat-sub">${c.sub}</div>
+      </div>
+      <div class="cat-check"><div class="cat-check-inner"></div></div>
+    </div>`).join('');
+}
+
+function ggH(){return GENRES.map(g=>`<button class="gg ${_genres.includes(g)?'on':''}" onclick="tGn('${g}')">${g}</button>`).join('');}
+
+function formH(m,isEdit){
+  return `<div class="mhandle"></div>
+  <div class="mhead">
+    <div><div class="mhead-eyebrow">${isEdit?'Редактирование':'Новая запись'}</div>
+    <div class="mtitle">${isEdit?esc(m.title):'Добавить фильм'}</div></div>
+    <button class="mclose" onclick="closeM()">×</button>
+  </div>
+  <div class="fbody">
+    <div>
+      <div class="flbl">Название</div>
+      <input class="fi" id="f-t" placeholder="Название фильма" value="${esc(m.title||'')}" autocomplete="off">
+    </div>
+    <div class="row2">
+      <div><div class="flbl">Год</div><input class="fi" id="f-y" type="number" placeholder="2024" min="1900" max="2030" value="${esc(m.year||'')}"></div>
+      <div><div class="flbl">Страна</div><input class="fi" id="f-c" placeholder="США" value="${esc(m.country||'')}"></div>
+    </div>
+    <div>
+      <div class="flbl">Статус</div>
+      <div class="stoggle">
+        <button class="sopt ${_st==='watched'?'sw':''}" id="st-w" onclick="togSt('watched')">✓ Посмотрел</button>
+        <button class="sopt ${_st==='want'?'sx':''}" id="st-x" onclick="togSt('want')">♡ Хочу посмотреть</button>
+      </div>
+    </div>
+    <div id="cat-sec" style="${_st==='want'?'display:none':''}">
+      <div class="flbl">Категория</div>
+      <div class="cat-selector" id="csel">${catSelectorH()}</div>
+    </div>
+    <div>
+      <div class="flbl">Жанры</div>
+      <div class="ggrid" id="gg">${ggH()}</div>
+    </div>
+    <div>
+      <div class="flbl">Заметка</div>
+      <textarea class="ft" id="f-n" placeholder="Что запомнилось...">${esc(m.note||'')}</textarea>
+    </div>
+  </div>
+  <div class="faction">
+    ${isEdit?`<button class="bdel" onclick="delM('${m.id}')">Удалить</button>`:''}
+    <button class="bsave" onclick="sub()">Сохранить</button>
+  </div>`;
+}
+
+function togSt(s){_st=s;document.getElementById('st-w').className='sopt'+(s==='watched'?' sw':'');document.getElementById('st-x').className='sopt'+(s==='want'?' sx':'');document.getElementById('cat-sec').style.display=s==='want'?'none':'';}
+function tCat(id){_cats=_cats.includes(id)?_cats.filter(x=>x!==id):[..._cats,id];document.getElementById('csel').innerHTML=catSelectorH();}
+function tGn(g){_genres=_genres.includes(g)?_genres.filter(x=>x!==g):[..._genres,g];document.getElementById('gg').innerHTML=ggH();}
+
+function openAdd(){_st=tab;_cats=[];_genres=[];eId=null;showM(formH({},false));setTimeout(()=>document.getElementById('f-t')?.focus(),80);}
+function openEdit(id){const m=M.find(x=>x.id===id);if(!m)return;_st=m.status;_cats=[...(m.cats||[])];_genres=[...(m.genres||[])];eId=id;showM(formH(m,true));setTimeout(()=>document.getElementById('f-t')?.focus(),80);}
+
+function sub(){
+  const el=document.getElementById('f-t');const title=el?.value?.trim();
+  if(!title){el.style.borderColor='#c0392b';return;}
+  const m={id:eId||String(Date.now()),title,year:document.getElementById('f-y')?.value?.trim()||'',country:document.getElementById('f-c')?.value?.trim()||'',status:_st,cats:_st==='want'?[]:_cats,genres:[..._genres],note:document.getElementById('f-n')?.value?.trim()||''};
+  if(eId)M=M.map(x=>x.id===eId?m:x);else M=[m,...M];
+  save();closeM();render();
+}
+function delM(id){if(!confirm('Удалить фильм?'))return;M=M.filter(x=>x.id!==id);save();closeM();render();}
+
+function openDet(id){
+  const m=M.find(x=>x.id===id);if(!m)return;
+  const cats=m.cats||[];
+  const meta=[m.year,m.country].filter(Boolean).join(' · ');
+  showM(`<div class="mhandle"></div>
+  <div class="mhead">
+    <div><div class="mhead-eyebrow">О фильме</div><div class="mtitle">${esc(m.title)}</div></div>
+    <button class="mclose" onclick="closeM()">×</button>
+  </div>
+  <div class="det-hero">
+    ${meta?`<div class="det-serial">${esc(meta)}</div>`:''}
+    <div class="det-title">${esc(m.title)}</div>
+    ${cats.length?`<div class="det-cats">${cats.map(id=>{const c=byId(id);return c?`<span class="ccat cc-${c.id}">${c.name}</span>`:''}).join('')}</div>`:''}
+    ${(m.genres||[]).length?`<div class="det-genres">${(m.genres||[]).map(g=>`<span class="gtag">${g}</span>`).join('')}</div>`:''}
+  </div>
+  ${m.note?`<div class="det-note">${esc(m.note)}</div>`:''}
+  <div class="det-actions"><button class="bedit" onclick="openEdit('${m.id}')">✎ Редактировать</button></div>`);
+}
+
+if('serviceWorker' in navigator){
+  const sw=`const C='kino-v7';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll([self.location.pathname])));self.skipWaiting();});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});
+}
+render();
+</script>
+</body>
+</html>
